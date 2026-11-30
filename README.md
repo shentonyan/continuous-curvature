@@ -251,8 +251,13 @@ golden-section search for the best-fit superellipse exponent.
 pip install -r requirements.txt
 ```
 
-`numpy` is the only hard requirement; `scipy` is needed for the fits and the G2 solve,
-`matplotlib` for figures, and `fonttools` for glyph extraction.
+- To import the basic corner geometry helpers from `squircle.py`, install NumPy.
+- To run `python3 squircle.py` as shown above, also install SciPy for the superellipse fit
+  and Matplotlib for the comparison figure.
+- To run `curvcont.py` on a font, use all four packages: NumPy, SciPy for the G2 solve,
+  Matplotlib for the curvature plot, and FontTools for glyph extraction.
+
+The install command above covers both scripts.
 
 ## References
 
