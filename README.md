@@ -6,7 +6,7 @@ Two small tools about the same idea: **where curvature jumps, and what it costs 
 |---|---|
 | [`squircle.py`](squircle.py) | Reproduces Apple's "continuous corner" from closed form, and shows that it is G1, not G2 |
 | [`curvcont.py`](curvcont.py) | Extracts a glyph from a `.ttf` / `.otf`, draws its curvature comb, and solves the outline to G2 |
-| [`index.html`](index.html) | An interactive workbench for Part 1 — **[open the live demo](https://shentonyan.github.io/continuous-curvature/)** |
+| [`index.html`](index.html) | An interactive workbench for Part 1 — open the file locally in a browser |
 
 Both scripts are dependency-light, single-file, and print numbers you can check.
 
@@ -112,8 +112,7 @@ corner_params(48, APPLE_SMOOTHING)     # every derived quantity
 curvature_ratio(0.6)                   # → 1.4704
 ```
 
-Or just open the **[live workbench](https://shentonyan.github.io/continuous-curvature/)**
-(`index.html`, no build step, no dependencies): drag `r` and `s`, watch the curvature comb and the
+Or open the workbench locally (`index.html`, no build step): drag `r` and `s`, watch the curvature comb and the
 superellipse fit update, and copy the generated SVG path, CSS, SwiftUI or JS straight out.
 
 On Apple platforms you do not need any of this — `style: .continuous` is built in. The value
@@ -236,11 +235,9 @@ precisely the construction in Part 1. The two halves of this repo are the same p
 
 ## The workbench
 
-[`index.html`](index.html) is a single self-contained page — the only external request is the
-Google Fonts stylesheet. It runs from a `file://` URL just as happily as from a server, and it is
-what GitHub Pages serves at
-**https://shentonyan.github.io/continuous-curvature/**
-(Settings → Pages → Deploy from a branch → `main` / root).
+Open [`index.html`](index.html) from a local copy of the repository, not from GitHub’s file viewer.
+No local server or build step is needed. The workbench calculations run in the page itself;
+an internet connection is only needed to load the optional Google Fonts.
 
 It recomputes everything in the browser from the same closed form as `squircle.py`, including the
 golden-section search for the best-fit superellipse exponent.
