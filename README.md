@@ -218,6 +218,10 @@ python3 curvcont.py --font /path/to/Font.ttf --char S --out out/
 Writes per glyph: `S_before.svg`, `S_after.svg`, `S_report.json` (with a per-node jump table),
 and `S_curvature.png` — before/after curvature combs, a magnifier on the worst node, and κ(s).
 
+Output filenames use the character, not the font name. Running the same character again with the
+same `--out` directory overwrites the previous files, even if you change `--font`. To compare fonts,
+use a separate output directory for each one, such as `--out out/font-a/` and `--out out/font-b/`.
+
 | flag | default | meaning |
 |---|---|---|
 | `--corner-deg` | 15 | tangent angles above this are real corners, left untouched |
