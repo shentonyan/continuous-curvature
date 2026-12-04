@@ -112,6 +112,12 @@ corner_params(48, APPLE_SMOOTHING)     # every derived quantity
 curvature_ratio(0.6)                   # → 1.4704
 ```
 
+**Small rectangles:** `svg_path` limits each corner to half the shorter side. If
+`(1 + s) * r` exceeds that budget, it caps `r` at the budget, then reduces `s` to
+fit. For example, `svg_path(100, 60, 24, 0.6)` keeps `r = 24` but uses `s = 0.25`,
+so the corner consumes 30 units, not 38.4. Calling `corner_params(24, 0.6,
+budget=30)` returns those same effective values (`r`, `s`, and `p`).
+
 Or just open the **[live workbench](https://shentonyan.github.io/continuous-curvature/)**
 (`index.html`, no build step, no dependencies): drag `r` and `s`, watch the curvature comb and the
 superellipse fit update, and copy the generated SVG path, CSS, SwiftUI or JS straight out.
