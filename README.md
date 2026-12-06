@@ -215,8 +215,10 @@ goal what it should have been all along: *remove the jumps, keep the designer's 
 python3 curvcont.py --font /path/to/Font.ttf --char S --out out/
 ```
 
-Writes per glyph: `S_before.svg`, `S_after.svg`, `S_report.json` (with a per-node jump table),
-and `S_curvature.png` — before/after curvature combs, a magnifier on the worst node, and κ(s).
+Writes four files per glyph: `S_before.svg`, `S_after.svg`, `S_report.json`, and `S_curvature.png`.
+The JSON report contains overall counts and maximum jumps, not individual node rows. The per-node
+jump table is printed to the terminal. Use `--quiet` to suppress that table without skipping any
+of the four output files.
 
 | flag | default | meaning |
 |---|---|---|
