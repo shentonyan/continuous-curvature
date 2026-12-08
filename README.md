@@ -71,6 +71,12 @@ That last expression is **never 1**. At Apple's `s = 0.5287` it equals **1.4936*
 still jumps by about 1.49× at the Bézier/arc seam. It bottoms out at 1.295 as `s → 1` and grows
 without bound as `s → 0`.
 
+At exactly `s = 1`, the circular arc has zero sweep. The two mirrored Béziers then meet
+with matching tangent and curvature; `κ_end · r ≈ 1.2952` is relative to the reference circle,
+not a curvature jump at that join. The `continuous_corner()` sampler still inserts coincident
+arc points with `κ = 1/r` at this setting. Exclude those zero-length samples when inspecting
+the curvature at the join.
+
 So "continuous curvature" is a marketing term, not a geometric claim. What the construction
 genuinely achieves is worth more than the name suggests: it moves the discontinuity **off the
 straight edge and into the interior of the curve**, where a plain corner would jump `0 → 1/r`.
