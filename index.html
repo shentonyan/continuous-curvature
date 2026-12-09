@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Apple's continuous corner, reconstructed from closed form: drag the radius and smoothing to see the curvature comb, the best-fit superellipse, and ready-to-use SVG / CSS / SwiftUI code.">
-<title>Squircle Workbench</title>
+<title>Squircle Workbench — Apple's continuous corner, drawn from closed form</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Squircle Workbench">
+<meta property="og:description" content="Apple's continuous corner is two cubic Béziers spliced onto an arc — and the seam still jumps. Drag r and s to see why.">
+<meta property="og:image" content="https://shentonyan.github.io/continuous-curvature/figures/squircle-comparison.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -14,6 +19,7 @@
   :root {
     --paper:      #F4F4F1;
     --surface:    #FCFCFB;
+    --mat:        #F2F2ED;
     --ink:        #191C22;
     --ink-2:      #545A66;
     --ink-3:      #8A909C;
@@ -26,11 +32,13 @@
     --warn-bg:    #F6ECD9;
     --warn-ink:   #7A5A1E;
     --shadow:     0 1px 2px rgba(25,28,34,.06), 0 8px 24px rgba(25,28,34,.05);
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --paper:     #14161A;
       --surface:   #1B1E24;
+      --mat:       #21252C;
       --ink:       #EDEEF0;
       --ink-2:     #A2A9B5;
       --ink-3:     #6E7684;
@@ -48,6 +56,7 @@
   :root[data-theme="dark"] {
     --paper:     #14161A;
     --surface:   #1B1E24;
+    --mat:       #21252C;
     --ink:       #EDEEF0;
     --ink-2:     #A2A9B5;
     --ink-3:     #6E7684;
@@ -63,6 +72,7 @@
   }
 
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
     margin: 0;
     background: var(--paper);
@@ -70,102 +80,190 @@
     font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
-  .wrap { max-width: 1160px; margin: 0 auto; padding-inline: 20px; padding-block: 34px 56px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 30px 22px 64px; }
+
+  code, kbd { font-family: var(--mono); font-size: .9em; }
 
   /* ---------- header ---------- */
-  header { border-bottom: 1px solid var(--rule); padding-bottom: 22px; margin-bottom: 26px; }
+  header { border-bottom: 1px solid var(--rule); padding-bottom: 24px; margin-bottom: 26px; }
+  .head-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
   .eyebrow {
-    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-family: var(--mono);
     font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
-    color: var(--ink-3); margin: 0 0 8px;
+    color: var(--ink-3); margin: 0;
   }
+  .theme {
+    display: inline-flex; border: 1px solid var(--rule); border-radius: 7px;
+    overflow: hidden; background: var(--surface); flex: none;
+  }
+  .theme button {
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em;
+    padding: 5px 9px; border: 0; background: transparent; color: var(--ink-3); cursor: pointer;
+  }
+  .theme button + button { border-left: 1px solid var(--rule); }
+  .theme button[aria-pressed="true"] { color: var(--ink); background: var(--rule-soft); }
+  .theme button:hover { color: var(--ink); }
+
   h1 {
     font-family: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
-    font-weight: 700; font-size: clamp(28px, 5vw, 42px); line-height: 1.08;
-    margin: 0 0 12px; letter-spacing: -.015em; text-wrap: balance;
+    font-weight: 700; font-size: clamp(30px, 5vw, 44px); line-height: 1.05;
+    margin: 0 0 14px; letter-spacing: -.02em; text-wrap: balance;
   }
-  .lede { margin: 0; max-width: 62ch; color: var(--ink-2); font-size: 15px; }
-  .lede code { font-family: "IBM Plex Mono", monospace; font-size: .92em; color: var(--ink); }
+  .lede { margin: 0; max-width: 66ch; color: var(--ink-2); font-size: 15.5px; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+  .lede code { color: var(--ink); }
+  .hint {
+    margin: 14px 0 0; font-family: var(--mono); font-size: 11.5px; color: var(--ink-3);
+  }
+  .hint .k {
+    border: 1px solid var(--rule); border-radius: 4px; padding: 1px 5px; color: var(--ink-2);
+  }
 
   /* ---------- layout ---------- */
-  .board { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); gap: 22px; }
-  @media (max-width: 860px) { .board { grid-template-columns: 1fr; } }
+  .board { display: grid; grid-template-columns: minmax(0, 1.46fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 880px) { .board { grid-template-columns: 1fr; } }
 
   .panel {
     background: var(--surface); border: 1px solid var(--rule);
-    border-radius: 10px; padding: 18px; box-shadow: var(--shadow);
+    border-radius: 12px; padding: 18px 18px 16px; box-shadow: var(--shadow);
   }
-  .panel h2 {
-    font-family: "IBM Plex Mono", monospace;
+  .panel h2, .sechead h2 {
+    font-family: var(--mono);
     font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
-    color: var(--ink-3); font-weight: 500; margin: 0 0 14px;
+    color: var(--ink-3); font-weight: 500; margin: 0 0 12px;
   }
+  .panel h2 .sub, .sechead h2 .sub {
+    text-transform: none; letter-spacing: .02em; color: var(--ink-3); opacity: .85;
+  }
+  .sechead { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin: 30px 0 12px; flex-wrap: wrap; }
+  .sechead h2 { margin: 0; }
+  .sechead p { margin: 0; font-size: 12.5px; color: var(--ink-3); }
 
   /* ---------- stage ---------- */
-  .stage { display: block; width: 100%; height: auto; max-width: 100%; }
+  .stage { display: block; width: 100%; height: auto; overflow: hidden; }
   .legend {
-    display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px;
-    font-size: 12px; color: var(--ink-2);
-    font-family: "IBM Plex Mono", monospace;
+    display: flex; flex-wrap: wrap; gap: 8px 8px; margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid var(--rule-soft);
+    font-size: 12px; color: var(--ink-2); font-family: var(--mono);
   }
-  .legend label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-  .swatch { width: 15px; height: 3px; border-radius: 2px; flex: none; }
+  .legend label {
+    display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+    border: 1px solid var(--rule); border-radius: 99px; padding: 4px 11px 4px 8px;
+    font-size: 11.5px; user-select: none; transition: border-color .12s, color .12s;
+  }
+  .legend label:hover { border-color: var(--ink-3); color: var(--ink); }
+  .legend input { margin: 0; accent-color: var(--c-cont); width: 13px; height: 13px; }
+  .swatch { width: 14px; height: 3px; border-radius: 2px; flex: none; }
 
   /* ---------- controls ---------- */
-  .ctl { display: grid; gap: 4px; margin-bottom: 16px; }
-  .ctl-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .ctl { display: grid; gap: 3px; margin-bottom: 14px; }
+  .ctl-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; cursor: pointer; }
   .ctl-top span:first-child { font-size: 13px; color: var(--ink-2); }
   .val {
-    font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 600;
-    font-variant-numeric: tabular-nums; color: var(--ink);
+    font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--ink);
+    font-variant-numeric: tabular-nums;
   }
-  input[type=range] { width: 100%; accent-color: var(--c-cont); margin: 0; }
+  input[type=range] { width: 100%; accent-color: var(--c-cont); margin: 0; height: 20px; }
   input[type=range]:focus-visible { outline: 2px solid var(--c-cont); outline-offset: 3px; }
 
-  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -2px; }
   .presets button {
-    font-family: "IBM Plex Mono", monospace; font-size: 11.5px;
-    padding: 5px 9px; border-radius: 6px; cursor: pointer;
+    font-family: var(--mono); font-size: 11px;
+    padding: 4px 9px; border-radius: 6px; cursor: pointer;
     border: 1px solid var(--rule); background: transparent; color: var(--ink-2);
+    transition: border-color .12s, color .12s, background .12s;
   }
   .presets button:hover { border-color: var(--ink-3); color: var(--ink); }
   .presets button[aria-pressed="true"] {
-    border-color: var(--c-cont); color: var(--c-cont); background: color-mix(in srgb, var(--c-cont) 9%, transparent);
+    border-color: var(--c-cont); color: var(--c-cont);
+    background: color-mix(in srgb, var(--c-cont) 10%, transparent);
   }
   .presets button:focus-visible { outline: 2px solid var(--c-cont); outline-offset: 2px; }
 
+  /* ---------- the headline number ---------- */
+  .stat {
+    margin: 16px 0 8px; padding: 12px 0 12px 14px;
+    border-left: 3px solid var(--c-cont);
+  }
+  .stat-num {
+    font-family: var(--mono); font-weight: 600; font-size: 30px; line-height: 1;
+    letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+    color: var(--ink); display: flex; align-items: baseline; gap: 8px;
+  }
+  .stat-num small { font-size: 12px; font-weight: 500; color: var(--ink-3); letter-spacing: 0; }
+  .stat-cap { margin: 7px 0 0; font-size: 12px; color: var(--ink-2); line-height: 1.45; }
+  .pill {
+    display: inline-block; font-family: var(--mono); font-size: 10px; letter-spacing: .06em;
+    text-transform: uppercase; border-radius: 99px; padding: 2px 8px; margin-top: 8px;
+    border: 1px solid color-mix(in srgb, var(--c-cont) 45%, var(--rule));
+    color: var(--c-cont); background: color-mix(in srgb, var(--c-cont) 8%, transparent);
+  }
+
   /* ---------- readout ---------- */
+  .readout-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin: 16px 0 6px; padding-top: 14px; border-top: 1px solid var(--rule-soft);
+  }
+  .readout-head h2 { margin: 0; }
+  .readout-head span { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
   table.readout { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   table.readout th, table.readout td {
-    padding: 5px 0; border-bottom: 1px solid var(--rule-soft); text-align: left;
+    padding: 5px 0; border-bottom: 1px solid var(--rule-soft); text-align: left; vertical-align: baseline;
   }
   table.readout tr:last-child th, table.readout tr:last-child td { border-bottom: 0; }
   table.readout th { font-weight: 400; color: var(--ink-2); }
   table.readout td {
-    font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums;
-    text-align: right; font-weight: 500;
+    font-family: var(--mono); font-variant-numeric: tabular-nums;
+    text-align: right; font-weight: 500; white-space: nowrap; padding-left: 10px;
   }
+  table.readout td .u { color: var(--ink-3); font-weight: 400; }
   .note {
-    margin-top: 12px; padding: 9px 11px; border-radius: 7px;
+    margin: 14px 0 0; padding: 10px 12px; border-radius: 8px;
     background: var(--warn-bg); color: var(--warn-ink); font-size: 12px; line-height: 1.5;
   }
+  .note b { color: var(--warn-ink); }
+  @media (max-width: 540px) {
+    table.readout th { font-size: 12px; }
+    table.readout td .u { display: none; }
+    .px-only { display: none; }
+    .stat-num { font-size: 26px; }
+  }
+
+  /* ---------- kappa chart ---------- */
+  .chartpanel { margin-top: 20px; }
+  .chart { display: block; width: 100%; height: auto; }
+  .charkey {
+    display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px;
+    font-family: var(--mono); font-size: 11px; color: var(--ink-3);
+  }
+  .charkey span { display: inline-flex; align-items: center; gap: 6px; }
+  .charkey i { width: 16px; height: 2px; border-radius: 2px; flex: none; }
 
   /* ---------- tiles ---------- */
-  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; margin-top: 22px; }
-  .tile { text-align: center; }
-  .tile svg { width: 100%; height: auto; display: block; }
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .tile { margin: 0; text-align: center; }
+  .tile svg { width: 100%; max-width: 190px; height: auto; display: block; margin: 0 auto; }
   .tile figcaption {
-    font-family: "IBM Plex Mono", monospace; font-size: 11.5px; color: var(--ink-2); margin-top: 8px;
+    font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); margin-top: 6px; line-height: 1.35;
+  }
+  .tile figcaption b { font-weight: 600; color: var(--ink); }
+  .tile figcaption em { display: block; font-style: normal; color: var(--ink-3); font-size: 11px; }
+  @media (max-width: 560px) {
+    .tiles { gap: 8px; }
+    .tile svg { max-width: 128px; }
+    .tile figcaption { font-size: 10px; }
+    .tile figcaption em { font-size: 9.5px; }
   }
 
   /* ---------- code ---------- */
   .tabs { display: flex; gap: 2px; flex-wrap: wrap; margin-bottom: 0; }
   .tabs button {
-    font-family: "IBM Plex Mono", monospace; font-size: 11.5px;
-    padding: 7px 11px; cursor: pointer; color: var(--ink-2);
+    font-family: var(--mono); font-size: 11.5px;
+    padding: 7px 12px; cursor: pointer; color: var(--ink-2);
     border: 1px solid var(--rule); border-bottom: none;
-    border-radius: 7px 7px 0 0; background: transparent;
+    border-radius: 8px 8px 0 0; background: transparent;
   }
   .tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); font-weight: 600; }
   .tabs button:focus-visible { outline: 2px solid var(--c-cont); outline-offset: -2px; }
@@ -176,139 +274,195 @@
   .codebar {
     display: flex; justify-content: space-between; align-items: center; gap: 10px;
     padding: 8px 12px; border-bottom: 1px solid var(--rule-soft);
-    font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--ink-3);
+    font-family: var(--mono); font-size: 11px; color: var(--ink-3);
   }
   .codebar button {
-    font-family: inherit; font-size: 11px; padding: 4px 9px; cursor: pointer;
+    font-family: inherit; font-size: 11px; padding: 4px 10px; cursor: pointer;
     border: 1px solid var(--rule); border-radius: 5px;
     background: transparent; color: var(--ink-2);
   }
   .codebar button:hover { color: var(--ink); border-color: var(--ink-3); }
   pre {
-    margin: 0; padding: 14px; overflow-x: auto; font-size: 12px; line-height: 1.6;
-    font-family: "IBM Plex Mono", ui-monospace, monospace; color: var(--ink);
+    margin: 0; padding: 14px 16px; overflow-x: auto; font-size: 12px; line-height: 1.65;
+    font-family: var(--mono); color: var(--ink);
     white-space: pre; tab-size: 2;
   }
+  pre .t-c { color: var(--ink-3); }
+  pre .t-s { color: var(--c-super); }
+  pre .t-n { color: var(--c-cont); }
+
   footer {
-    margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--rule);
-    font-size: 12.5px; color: var(--ink-3); max-width: 70ch;
+    margin-top: 38px; padding-top: 18px; border-top: 1px solid var(--rule);
+    font-size: 12.5px; color: var(--ink-3); max-width: 76ch;
   }
   footer a { color: var(--ink-2); }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  footer .foot-links { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; font-family: var(--mono); font-size: 11.5px; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <p class="eyebrow">Continuous corner · G1 vs G2</p>
+    <div class="head-row">
+      <p class="eyebrow">Continuous corner · G1 vs G2</p>
+      <div class="theme" role="group" aria-label="Colour theme">
+        <button type="button" data-theme="auto">Auto</button>
+        <button type="button" data-theme="light">Light</button>
+        <button type="button" data-theme="dark">Dark</button>
+      </div>
+    </div>
     <h1>Squircle Workbench</h1>
     <p class="lede">
-      Apple's continuous corner is not a superellipse. It is three pieces spliced together:
-      <strong>cubic Bézier &rarr; arc &rarr; cubic Bézier</strong>. The whole construction falls out of
-      the radius <code>r</code> and a smoothing factor <code>s</code>: the corner consumes
-      <code>p = (1+s)·r</code> of each edge, keeps a <code>90°(1−s)</code> arc in the middle, and lets
-      a Bézier on either side ramp the curvature up from zero. iOS measures
-      <code>p = 1.528665 r</code>, i.e. <code>s &asymp; 0.5287</code>.
+      Apple's continuous corner is not a superellipse. It is <strong>two cubic Béziers spliced onto an
+      arc</strong>. The whole construction falls out of the radius <code>r</code> and a smoothing factor
+      <code>s</code>: the corner consumes <code>p = (1+s)·r</code> of each edge, keeps a
+      <code>90°(1−s)</code> arc in the middle, and lets a Bézier on either side ramp the curvature up
+      from zero. iOS sits at <code>p = 1.528665 r</code>, i.e. <code>s ≈ 0.5287</code>.
     </p>
+    <p class="hint">Drag the sliders — the drawing, the numbers and the code below all recompute.
+      <span class="k">Space</span> / <span class="k">←</span><span class="k">→</span> nudge a focused slider.</p>
   </header>
 
-  <div class="board">
-    <!-- ============ Left: the magnified corner ============ -->
-    <section class="panel">
-      <h2>Corner geometry · r = 1</h2>
-      <svg id="stage" class="stage" viewBox="0 0 480 470" role="img"
-           aria-label="Magnified corner construction with its curvature comb"></svg>
-      <div class="legend">
-        <label><input type="checkbox" id="showCirc" checked>
-          <span class="swatch" style="background:var(--c-circ)"></span>Circular (κ jumps)</label>
-        <label><input type="checkbox" id="showSuper" checked>
-          <span class="swatch" style="background:var(--c-super)"></span>Best-fit superellipse</label>
-        <label><input type="checkbox" id="showComb" checked>
-          <span class="swatch" style="background:var(--c-comb)"></span>Curvature comb κ·n</label>
-        <label><input type="checkbox" id="showCtrl">
-          <span class="swatch" style="background:var(--ink-3)"></span>Control polygon</label>
-      </div>
-    </section>
+  <main>
+    <div class="board">
+      <!-- ============ Left: the magnified corner ============ -->
+      <section class="panel" id="stagePanel">
+        <h2>Corner geometry <span class="sub">— one corner, normalised to r = 1</span></h2>
+        <svg id="stage" class="stage" role="img"
+             aria-label="Magnified corner construction with its curvature comb"></svg>
+        <div class="legend">
+          <label><input type="checkbox" id="showCirc" checked>
+            <span class="swatch" style="background:var(--c-circ)"></span>Circular (κ jumps)</label>
+          <label><input type="checkbox" id="showSuper" checked>
+            <span class="swatch" style="background:var(--c-super)"></span>Best-fit superellipse</label>
+          <label><input type="checkbox" id="showComb" checked>
+            <span class="swatch" style="background:var(--c-comb)"></span>Curvature comb κ·n</label>
+          <label><input type="checkbox" id="showCtrl">
+            <span class="swatch" style="background:var(--ink-3)"></span>Control polygon</label>
+        </div>
+      </section>
 
-    <!-- ============ Right: parameters ============ -->
-    <section class="panel">
-      <h2>Parameters</h2>
+      <!-- ============ Right: parameters ============ -->
+      <section class="panel">
+        <h2>Parameters</h2>
 
-      <div class="ctl">
-        <div class="ctl-top"><span>Smoothing s</span><span class="val" id="sVal">0.5287</span></div>
-        <input type="range" id="sIn" min="0" max="1" step="0.000001" value="0.528665">
-      </div>
-      <div class="presets" id="presets">
-        <button type="button" data-s="0">0 · plain round</button>
-        <button type="button" data-s="0.528665">0.5287 · Apple</button>
-        <button type="button" data-s="0.6">0.60 · Figma iOS</button>
-        <button type="button" data-s="1">1 · fully smoothed</button>
-      </div>
+        <div class="ctl">
+          <label class="ctl-top" for="sIn"><span>Smoothing s</span><span class="val" id="sVal">0.5287</span></label>
+          <input type="range" id="sIn" min="0" max="1" step="0.000001" value="0.528665"
+                 aria-describedby="sHelp">
+        </div>
+        <div class="presets" id="presets">
+          <button type="button" data-s="0">0 · plain round</button>
+          <button type="button" data-s="0.528665">0.5287 · Apple</button>
+          <button type="button" data-s="0.6">0.60 · Figma iOS</button>
+          <button type="button" data-s="1">1 · fully smoothed</button>
+        </div>
 
-      <div class="ctl" style="margin-top:18px">
-        <div class="ctl-top"><span>Corner radius r (px)</span><span class="val" id="rVal">48</span></div>
-        <input type="range" id="rIn" min="4" max="90" step="1" value="48">
-      </div>
+        <div class="ctl" style="margin-top:16px">
+          <label class="ctl-top" for="rIn"><span>Corner radius r</span><span class="val" id="rVal">48 px</span></label>
+          <input type="range" id="rIn" min="4" max="90" step="1" value="48">
+        </div>
 
-      <h2 style="margin-top:20px">Derived (× r)</h2>
-      <table class="readout">
-        <tbody>
-          <tr><th>β = 45°·s</th><td id="oBeta"></td></tr>
-          <tr><th>Arc measure 90°(1−s)</th><td id="oArc"></td></tr>
-          <tr><th>p = (1+s)·r</th><td id="oP"></td></tr>
-          <tr><th>a = 2b</th><td id="oA"></td></tr>
-          <tr><th>b</th><td id="oB"></td></tr>
-          <tr><th>c = r·tan(β/2)·cos β</th><td id="oC"></td></tr>
-          <tr><th>d = r(1 − cos β)</th><td id="oD"></td></tr>
-          <tr><th>ℓ = r(cos β − sin β)</th><td id="oL"></td></tr>
-          <tr><th>Best superellipse exponent n</th><td id="oN"></td></tr>
-          <tr><th>Fit residual, rms</th><td id="oRms"></td></tr>
-          <tr><th>κ<sub>Bézier end</sub> ÷ (1/r)</th><td id="oJump"></td></tr>
-        </tbody>
-      </table>
-      <p class="note" id="jumpNote"></p>
-    </section>
-  </div>
+        <div class="stat">
+          <div class="stat-num"><span id="oJump">×1.4936</span><small id="oJumpUnit">of 1/r</small></div>
+          <p class="stat-cap" id="statCap">κ where the Bézier meets the arc, in units of the arc's own
+            curvature. Perfect would be 1.000.</p>
+          <span class="pill" id="verdict">G1 · tangent-continuous</span>
+        </div>
 
-  <div class="tiles">
-    <figure class="tile"><svg viewBox="0 0 200 200" id="t0" aria-hidden="true"></svg>
-      <figcaption id="t0c">s = 0</figcaption></figure>
-    <figure class="tile"><svg viewBox="0 0 200 200" id="t1" aria-hidden="true"></svg>
-      <figcaption id="t1c">s = 0.5287</figcaption></figure>
-    <figure class="tile"><svg viewBox="0 0 200 200" id="t2" aria-hidden="true"></svg>
-      <figcaption id="t2c">s = 1</figcaption></figure>
-  </div>
-
-  <div style="margin-top:26px">
-    <div class="tabs" id="tabs" role="tablist">
-      <button type="button" role="tab" data-k="svg"     aria-selected="true">SVG path</button>
-      <button type="button" role="tab" data-k="css"     aria-selected="false">CSS</button>
-      <button type="button" role="tab" data-k="swift"   aria-selected="false">SwiftUI</button>
-      <button type="button" role="tab" data-k="js"      aria-selected="false">JS</button>
+        <div class="readout-head">
+          <h2>Derived</h2><span>&times; r<span class="px-only"> &middot; px</span></span>
+        </div>
+        <table class="readout">
+          <tbody>
+            <tr><th>β = 45° · s</th><td id="oBeta"></td></tr>
+            <tr><th>arc measured 90°(1−s)</th><td id="oArc"></td></tr>
+            <tr><th>p = (1+s)·r</th><td id="oP"></td></tr>
+            <tr><th>a = 2b</th><td id="oA"></td></tr>
+            <tr><th>b</th><td id="oB"></td></tr>
+            <tr><th>c = r·tan(β/2)·cos β</th><td id="oC"></td></tr>
+            <tr><th>d = r(1 − cos β)</th><td id="oD"></td></tr>
+            <tr><th>ℓ = r(cos β − sin β)</th><td id="oL"></td></tr>
+            <tr><th>best superellipse exponent n</th><td id="oN"></td></tr>
+            <tr><th>fit residual, rms</th><td id="oRms"></td></tr>
+          </tbody>
+        </table>
+        <p class="note" id="jumpNote"></p>
+      </section>
     </div>
-    <div class="codebox">
+
+    <!-- ============ The finding ============ -->
+    <section class="panel chartpanel">
+      <h2>Curvature along the corner <span class="sub">— κ · r against arc length</span></h2>
+      <svg id="chart" class="chart" role="img" aria-label="Curvature along the corner against arc length"></svg>
+      <div class="charkey">
+        <span><i style="background:var(--c-cont)"></i><span id="keyCont">continuous, s = 0.5287</span></span>
+        <span><i style="background:var(--c-circ)"></i>plain arc, same r</span>
+        <span><i style="background:var(--ink-3)"></i>arrow marks the Bézier/arc seam</span>
+      </div>
+    </section>
+
+    <!-- ============ Same radius, three smoothings ============ -->
+    <div class="sechead">
+      <h2>Same radius, three smoothings</h2>
+      <p id="tilesHint">At r = 48 px</p>
+    </div>
+    <div class="tiles">
+      <figure class="tile"><svg viewBox="0 0 200 200" id="t0" role="img" aria-label="Corner with s = 0"></svg>
+        <figcaption id="t0c"><b>s = 0</b><em>arc 90°</em></figcaption></figure>
+      <figure class="tile"><svg viewBox="0 0 200 200" id="t1" role="img" aria-label="Corner with Apple smoothing"></svg>
+        <figcaption id="t1c"><b>s = 0.5287</b><em>arc 42.4°</em></figcaption></figure>
+      <figure class="tile"><svg viewBox="0 0 200 200" id="t2" role="img" aria-label="Corner fully smoothed"></svg>
+        <figcaption id="t2c"><b>s = 1</b><em>arc 0°</em></figcaption></figure>
+    </div>
+
+    <!-- ============ Code ============ -->
+    <div class="sechead">
+      <h2>Take the corner with you</h2>
+      <p>Regenerated from the current <code>r</code> and <code>s</code></p>
+    </div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Code output format">
+      <button type="button" role="tab" id="tab-svg" data-k="svg" aria-selected="true" aria-controls="codePanel">SVG path</button>
+      <button type="button" role="tab" id="tab-css" data-k="css" aria-selected="false" aria-controls="codePanel" tabindex="-1">CSS</button>
+      <button type="button" role="tab" id="tab-swift" data-k="swift" aria-selected="false" aria-controls="codePanel" tabindex="-1">SwiftUI</button>
+      <button type="button" role="tab" id="tab-js" data-k="js" aria-selected="false" aria-controls="codePanel" tabindex="-1">JS</button>
+    </div>
+    <div class="codebox" id="codePanel" role="tabpanel" aria-labelledby="tab-svg">
       <div class="codebar">
         <span id="codeHint"></span>
         <button type="button" id="copyBtn">Copy</button>
       </div>
       <pre id="code"></pre>
     </div>
-  </div>
+  </main>
 
   <footer>
     The parameterisation comes from Daniel Furse's reverse-engineering of Apple's corner
     (Figma, 2018). The comb shows that curvature at the end of each Bézier is not exactly the
-    arc's 1/r, so the construction is <strong>G1</strong> (tangent-continuous) rather than truly
-    G2 &mdash; the residual jump is just far smaller than a plain corner's 0 &rarr; 1/r.
+    arc's 1/r, so the seam is only <strong>G1</strong> (tangent-continuous) while 0 &lt; s &lt; 1 —
+    the residual jump is simply far smaller than a plain corner's 0 → 1/r, and it has moved
+    inside the curve.
+    <div class="foot-links">
+      <a href="https://github.com/shentonyan/continuous-curvature">Source &amp; write-up</a>
+      <a href="https://github.com/shentonyan/continuous-curvature/blob/main/squircle.py">squircle.py</a>
+      <a href="https://github.com/shentonyan/continuous-curvature/blob/main/curvcont.py">curvcont.py</a>
+    </div>
   </footer>
 </div>
 
 <script>
 (function () {
   "use strict";
-  var D = Math.PI / 180;
 
-  /* ---------------- The closed form ---------------- */
+  var D = Math.PI / 180;
+  var NS = "http://www.w3.org/2000/svg";
+  var $ = function (id) { return document.getElementById(id); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  /* ============================================================
+     The closed form
+     ============================================================ */
   function cornerParams(r, s) {
     s = Math.min(Math.max(s, 0), 1);
     var beta = 45 * s * D;
@@ -321,16 +475,18 @@
              arc: 90 * (1 - s), e: 3 * b + c };
   }
 
-  // Bézier end curvature divided by (1/r). Only 1 would be true G2.
+  // κ at the end of the Bézier, over the arc's 1/r. Only 1 would close the seam.
   function curvatureRatio(s) {
-    if (s <= 0) return 1;
+    if (s <= 1e-12) return 1;
     var B = 45 * s * D;
     return 4 * Math.pow(Math.cos(B / 2), 3) *
            (s + Math.sin(B) - Math.tan(B / 2) * Math.cos(B)) / (9 * Math.sin(B / 2));
   }
 
   function f(x) { var t = (+x).toFixed(4); return t.replace(/\.?0+$/, "") || "0"; }
+  function px(x) { return (+x).toFixed(2) + " px"; }
 
+  /* ---- The full rounded-rectangle outline, in px ---- */
   function svgPath(w, h, r, s) {
     var lim = Math.min(w, h) / 2;
     if ((1 + s) * r > lim) { r = Math.min(r, lim); s = Math.max(lim / r - 1, 0); }
@@ -356,36 +512,49 @@
     ].join(" ");
   }
 
-  /* ---------------- Sampling and curvature ---------------- */
+  /* ============================================================
+     Sampling and curvature
+     ============================================================ */
   function bez(P, t) {
-    var m = 1 - t, x = 0, y = 0, dx = 0, dy = 0, ddx = 0, ddy = 0;
-    x = m*m*m*P[0][0] + 3*m*m*t*P[1][0] + 3*m*t*t*P[2][0] + t*t*t*P[3][0];
-    y = m*m*m*P[0][1] + 3*m*m*t*P[1][1] + 3*m*t*t*P[2][1] + t*t*t*P[3][1];
-    dx = 3*(m*m*(P[1][0]-P[0][0]) + 2*m*t*(P[2][0]-P[1][0]) + t*t*(P[3][0]-P[2][0]));
-    dy = 3*(m*m*(P[1][1]-P[0][1]) + 2*m*t*(P[2][1]-P[1][1]) + t*t*(P[3][1]-P[2][1]));
-    ddx = 6*(m*(P[2][0]-2*P[1][0]+P[0][0]) + t*(P[3][0]-2*P[2][0]+P[1][0]));
-    ddy = 6*(m*(P[2][1]-2*P[1][1]+P[0][1]) + t*(P[3][1]-2*P[2][1]+P[1][1]));
+    var m = 1 - t;
+    var x = m*m*m*P[0][0] + 3*m*m*t*P[1][0] + 3*m*t*t*P[2][0] + t*t*t*P[3][0];
+    var y = m*m*m*P[0][1] + 3*m*m*t*P[1][1] + 3*m*t*t*P[2][1] + t*t*t*P[3][1];
+    var dx = 3*(m*m*(P[1][0]-P[0][0]) + 2*m*t*(P[2][0]-P[1][0]) + t*t*(P[3][0]-P[2][0]));
+    var dy = 3*(m*m*(P[1][1]-P[0][1]) + 2*m*t*(P[2][1]-P[1][1]) + t*t*(P[3][1]-P[2][1]));
+    var ddx = 6*(m*(P[2][0]-2*P[1][0]+P[0][0]) + t*(P[3][0]-2*P[2][0]+P[1][0]));
+    var ddy = 6*(m*(P[2][1]-2*P[1][1]+P[0][1]) + t*(P[3][1]-2*P[2][1]+P[1][1]));
     var den = Math.pow(dx*dx + dy*dy, 1.5);
     var k = den > 1e-12 ? Math.abs(dx*ddy - dy*ddx) / den : 0;
     var n = Math.hypot(dx, dy) || 1;
-    return { x: x, y: y, k: k, nx: dy / n, ny: -dx / n };   // normal points into the corner
+    // normal points away from the material, i.e. out of the corner
+    return { x: x, y: y, k: k, nx: dy / n, ny: -dx / n };
   }
 
-  // One corner: from (0, p) to (p, 0), corner point at the origin
+  // One corner: from (0, p) to (p, 0), corner point at the origin, material at x>0, y>0.
+  // The normal is outward on every piece, so the comb never flips sides at a seam.
   function sampleCorner(r, s, N) {
     var q = cornerParams(r, s), out = [];
     var P1 = [[0, q.p], [0, q.p - q.a], [0, q.p - q.a - q.b], [q.d, q.p - q.e]];
     var P3 = [[q.p - q.e, q.d], [q.p - q.a - q.b, 0], [q.p - q.a, 0], [q.p, 0]];
+    var hasBez = q.e > 1e-9 * r;
+    var span = Math.PI / 2 - 2 * q.beta;
     var i;
-    for (i = 0; i <= N; i++) out.push(bez(P1, i / N));
-    var m = Math.max(4, Math.round(N / 2));
-    for (i = 1; i < m; i++) {
-      var ang = Math.PI + q.beta + (i / m) * (Math.PI / 2 - 2 * q.beta);
-      out.push({ x: r + r * Math.cos(ang), y: r + r * Math.sin(ang), k: 1 / r,
-                 nx: -Math.cos(ang), ny: -Math.sin(ang) });
+
+    if (hasBez) for (i = 0; i <= N; i++) out.push(bez(P1, i / N));
+    var seam0 = Math.max(0, out.length - 1);
+
+    if (span > 1e-6) {
+      var m = Math.max(6, Math.round(N / 2));
+      for (i = 1; i < m; i++) {
+        var ang = Math.PI + q.beta + (i / m) * span;
+        out.push({ x: r + r * Math.cos(ang), y: r + r * Math.sin(ang), k: 1 / r,
+                   nx: Math.cos(ang), ny: Math.sin(ang) });
+      }
     }
-    for (i = 0; i <= N; i++) out.push(bez(P3, i / N));
-    return out;
+    var seam1 = out.length - (out.length ? 1 : 0);
+
+    if (hasBez) for (i = 0; i <= N; i++) out.push(bez(P3, i / N));
+    return { pts: out, seam0: seam0, seam1: Math.min(seam1, out.length - 1) };
   }
 
   function circPts(r, N) {
@@ -408,7 +577,7 @@
 
   /* ---- Fit: A fixed at p, golden-section search over the exponent n ---- */
   function fitExponent(r, s) {
-    var target = sampleCorner(r, s, 60), A = cornerParams(r, s).p;
+    var target = sampleCorner(r, s, 60).pts, A = cornerParams(r, s).p;
     function rms(n) {
       if (n <= 2.001) return 1e6;
       var cand = superPts(A, n, 420), acc = 0, i, j;
@@ -425,7 +594,7 @@
     }
     var lo = 2.02, hi = 14, gr = (Math.sqrt(5) - 1) / 2;
     var x1 = hi - gr * (hi - lo), x2 = lo + gr * (hi - lo), f1 = rms(x1), f2 = rms(x2);
-    for (var it = 0; it < 24; it++) {
+    for (var it = 0; it < 20; it++) {
       if (f1 < f2) { hi = x2; x2 = x1; f2 = f1; x1 = hi - gr * (hi - lo); f1 = rms(x1); }
       else         { lo = x1; x1 = x2; f1 = f2; x2 = lo + gr * (hi - lo); f2 = rms(x2); }
     }
@@ -433,117 +602,351 @@
     return { n: n, A: A, rms: rms(n) };
   }
 
-  /* ---------------- Drawing ---------------- */
-  var SC = 215, OX = 60, OY = 42;      // r = 1 drawn at 215px; corner point offset
-  var stage = document.getElementById("stage");
-  var NS = "http://www.w3.org/2000/svg";
-
+  /* ============================================================
+     Drawing helpers
+     ============================================================ */
   function el(tag, attrs) {
-    var e = document.createElementNS(NS, tag);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    var e = document.createElementNS(NS, tag), k;
+    for (k in attrs) if (attrs[k] !== null && attrs[k] !== undefined) e.setAttribute(k, attrs[k]);
     return e;
   }
-  function poly(pts, stroke, w, dash) {
-    var d = pts.map(function (p, i) {
-      return (i ? "L" : "M") + (OX + p[0] * SC).toFixed(2) + " " + (OY + p[1] * SC).toFixed(2);
-    }).join(" ");
-    var a = { d: d, fill: "none", stroke: stroke, "stroke-width": w,
-              "stroke-linecap": "round", "stroke-linejoin": "round" };
-    if (dash) a["stroke-dasharray"] = dash;
-    return el("path", a);
+  function text(t, x, y, attrs) {
+    var e = el("text", Object.assign({
+      x: x, y: y, "font-family": "IBM Plex Mono, monospace", "font-size": 11,
+      fill: (palette || {}).ink2 || "#545A66",
+      // a soft halo keeps labels legible where they cross the comb
+      stroke: (palette || {}).surface || "#FCFCFB", "stroke-width": 3,
+      "stroke-opacity": .82, "paint-order": "stroke"
+    }, attrs || {}));
+    e.textContent = t;
+    return e;
+  }
+  function clear(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild); }
+
+  var palette = null;
+  function readPalette() {
+    var cs = getComputedStyle(document.documentElement);
+    var get = function (n) { return cs.getPropertyValue(n).trim(); };
+    palette = {
+      ink: get("--ink"), ink2: get("--ink-2"), ink3: get("--ink-3"),
+      rule: get("--rule"), mat: get("--mat"), surface: get("--surface"),
+      circ: get("--c-circ"), sup: get("--c-super"), cont: get("--c-cont")
+    };
+    return palette;
   }
 
+  // Points in corner space -> a screen-space path string.
+  // Accepts both [x, y] pairs and sampled {x, y, ...} objects.
+  function toPath(pts, X, Y) {
+    return pts.map(function (p, i) {
+      var x = Array.isArray(p) ? p[0] : p.x, y = Array.isArray(p) ? p[1] : p.y;
+      return (i ? "L" : "M") + X(x).toFixed(2) + " " + Y(y).toFixed(2);
+    }).join(" ");
+  }
+
+  /* ============================================================
+     The stage
+     ============================================================ */
   function drawStage(s, fit) {
-    var r = 1, q = cornerParams(r, s);
-    while (stage.firstChild) stage.removeChild(stage.firstChild);
-    var g = el("g", {});
-    stage.appendChild(g);
+    var svg = $("stage"), C = palette;
+    var W = Math.max(260, Math.round(svg.clientWidth || svg.getBoundingClientRect().width || 620));
+    var narrow = W < 430;
+    var PAD = narrow ? { l: 44, t: 46, r: 12, b: 14 } : { l: 66, t: 58, r: 22, b: 20 };
+    var H = Math.round(Math.min(600, Math.max(290, W * 0.86)));
+    var SC = (H - PAD.t - PAD.b) / 2.06;        // fits p <= 2 at s = 1
+    var OX = PAD.l, OY = PAD.t;
+    var X = function (x) { return OX + x * SC; };
+    var Y = function (y) { return OY + y * SC; };
 
-    var cssVar = function (n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); };
-    var C_CIRC = cssVar("--c-circ"), C_SUP = cssVar("--c-super"), C_CONT = cssVar("--c-cont"),
-        RULE = cssVar("--rule"), INK3 = cssVar("--ink-3"), INK2 = cssVar("--ink-2");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("height", H);
+    clear(svg);
 
-    // edges
-    g.appendChild(el("line", { x1: OX, y1: OY + q.p * SC, x2: OX, y2: OY + q.p * SC + 58,
-                               stroke: RULE, "stroke-width": 1.4 }));
-    g.appendChild(el("line", { x1: OX + q.p * SC, y1: OY, x2: OX + q.p * SC + 58, y2: OY,
-                               stroke: RULE, "stroke-width": 1.4 }));
-    // inscribed circle
-    g.appendChild(el("circle", { cx: OX + SC, cy: OY + SC, r: SC, fill: "none",
-                                 stroke: RULE, "stroke-width": 1, "stroke-dasharray": "2 5" }));
-    g.appendChild(el("circle", { cx: OX + SC, cy: OY + SC, r: 2.5, fill: INK3 }));
-    var lbl = el("text", { x: OX + SC + 7, y: OY + SC + 4, fill: INK3,
-                           "font-size": 11, "font-family": "IBM Plex Mono, monospace" });
-    lbl.textContent = "(r, r)";
-    g.appendChild(lbl);
+    var q = cornerParams(1, s);
+    var p = q.p;
+    var sampled = sampleCorner(1, s, 120);
+    var pts = sampled.pts;
 
-    var pts = sampleCorner(r, s, 90);
+    /* --- material: everything to the right and below the corner --- */
+    var matD = "M " + X(p).toFixed(2) + " " + Y(0).toFixed(2) +
+               " L " + W + " " + Y(0).toFixed(2) +
+               " L " + W + " " + H +
+               " L " + X(0).toFixed(2) + " " + H +
+               " L " + X(0).toFixed(2) + " " + Y(p).toFixed(2) +
+               " " + toPath(pts, X, Y).replace(/^M/, "L") + " Z";
+    svg.appendChild(el("path", { d: matD, fill: C.mat }));
 
-    // curvature comb
-    if (document.getElementById("showComb").checked) {
-      var comb = [], COMB = 0.16;
-      for (var i = 0; i < pts.length; i += 2) {
-        var P = pts[i];
-        comb.push([[P.x, P.y], [P.x + P.nx * P.k * COMB * r, P.y + P.ny * P.k * COMB * r]]);
+    /* --- where the sharp corner used to be --- */
+    svg.appendChild(el("path", {
+      d: "M " + X(0) + " " + Y(p) + " L " + X(0) + " " + Y(0) + " L " + X(p) + " " + Y(0),
+      fill: "none", stroke: C.rule, "stroke-width": 1, "stroke-dasharray": "2 4"
+    }));
+
+    /* --- the inscribed circle, which *is* the arc --- */
+    svg.appendChild(el("circle", {
+      cx: X(1), cy: Y(1), r: SC, fill: "none", stroke: C.rule,
+      "stroke-width": 1, "stroke-dasharray": "2 5", opacity: .9
+    }));
+
+    /* --- straight edges, continuing off-canvas --- */
+    svg.appendChild(el("path", {
+      d: "M " + X(p) + " " + Y(0) + " L " + W + " " + Y(0) +
+         " M " + X(0) + " " + Y(p) + " L " + X(0) + " " + H,
+      fill: "none", stroke: C.ink3, "stroke-width": 1.3
+    }));
+
+    /* --- curvature comb --- */
+    if ($("showComb").checked) {
+      var COMB = 0.16 * SC, MAX = 0.44 * SC;
+      var tips = [], segs = [], i, P, len, ux, uy;
+      for (i = 0; i < pts.length; i++) {
+        P = pts[i];
+        len = Math.min(P.k * COMB, MAX);
+        tips.push([P.x + P.nx * len / SC, P.y + P.ny * len / SC]);
+        if (i % 2 === 0) {
+          segs.push("M " + X(P.x).toFixed(1) + " " + Y(P.y).toFixed(1) +
+                    " L " + X(tips[i][0]).toFixed(1) + " " + Y(tips[i][1]).toFixed(1));
+        }
       }
-      var cg = el("g", { stroke: C_CONT, "stroke-width": .75, opacity: .34 });
-      comb.forEach(function (seg) {
-        cg.appendChild(el("line", {
-          x1: OX + seg[0][0] * SC, y1: OY + seg[0][1] * SC,
-          x2: OX + seg[1][0] * SC, y2: OY + seg[1][1] * SC }));
-      });
-      g.appendChild(cg);
-      g.appendChild(poly(comb.map(function (sg) { return sg[1]; }), C_CONT, 1.1, "3 3"));
+      var areaD = toPath(pts, X, Y) + " " + tips.slice().reverse().map(function (t) {
+        return "L" + X(t[0]).toFixed(2) + " " + Y(t[1]).toFixed(2);
+      }).join(" ") + " Z";
+      svg.appendChild(el("path", { d: areaD, fill: C.cont, opacity: .1, stroke: "none" }));
+      svg.appendChild(el("path", {
+        d: segs.join(" "), fill: "none", stroke: C.cont, "stroke-width": .8, opacity: .38
+      }));
+      svg.appendChild(el("path", {
+        d: toPath(tips, X, Y), fill: "none", stroke: C.cont,
+        "stroke-width": 1.1, "stroke-dasharray": "3 3", opacity: .75
+      }));
     }
 
-    // control polygon
-    if (document.getElementById("showCtrl").checked) {
+    /* --- control polygon --- */
+    if ($("showCtrl").checked) {
       var cp = [[0, q.p], [0, q.p - q.a], [0, q.p - q.a - q.b], [q.d, q.p - q.e],
                 [q.p - q.e, q.d], [q.p - q.a - q.b, 0], [q.p - q.a, 0], [q.p, 0]];
-      g.appendChild(poly(cp, INK3, 1, "4 3"));
-      cp.forEach(function (p) {
-        g.appendChild(el("circle", { cx: OX + p[0] * SC, cy: OY + p[1] * SC, r: 2.6, fill: INK3 }));
+      svg.appendChild(el("path", {
+        d: toPath(cp, X, Y), fill: "none", stroke: C.ink3,
+        "stroke-width": 1, "stroke-dasharray": "4 3"
+      }));
+      cp.forEach(function (pt) {
+        svg.appendChild(el("circle", { cx: X(pt[0]), cy: Y(pt[1]), r: 2.6, fill: C.ink3 }));
       });
     }
 
-    if (document.getElementById("showCirc").checked)
-      g.appendChild(poly(circPts(r, 120), C_CIRC, 1.8));
-    if (document.getElementById("showSuper").checked)
-      g.appendChild(poly(superPts(fit.A, fit.n, 200), C_SUP, 1.8, "6 4"));
-
-    g.appendChild(poly(pts.map(function (P) { return [P.x, P.y]; }), C_CONT, 2.6));
-
-    // Bézier/arc seams A0 / A1
-    [[q.d, q.p - q.e], [q.p - q.e, q.d]].forEach(function (p) {
-      g.appendChild(el("circle", { cx: OX + p[0] * SC, cy: OY + p[1] * SC, r: 4,
-                                   fill: C_CONT }));
-    });
-    if (s > 0.06) {
-      var t0 = el("text", { x: OX + q.d * SC - 12, y: OY + (q.p - q.e) * SC - 8,
-                            fill: INK2, "font-size": 11.5, "text-anchor": "end",
-                            "font-family": "IBM Plex Mono, monospace" });
-      t0.textContent = "A\u2080 = ( r(1\u2212cos\u03b2), r(1\u2212sin\u03b2) )";
-      g.appendChild(t0);
-      var t1 = el("text", { x: OX + (q.p - q.e) * SC + 10, y: OY + q.d * SC + 17,
-                            fill: INK2, "font-size": 11.5,
-                            "font-family": "IBM Plex Mono, monospace" });
-      t1.textContent = "A\u2081  (mirror)";
-      g.appendChild(t1);
+    /* --- references --- */
+    if ($("showCirc").checked) {
+      svg.appendChild(el("path", {
+        d: toPath(circPts(1, 140), X, Y), fill: "none", stroke: C.circ, "stroke-width": 1.8
+      }));
     }
+    if ($("showSuper").checked) {
+      svg.appendChild(el("path", {
+        d: toPath(superPts(fit.A, fit.n, 220), X, Y), fill: "none",
+        stroke: C.sup, "stroke-width": 1.8, "stroke-dasharray": "6 4"
+      }));
+    }
+
+    /* --- the outline itself --- */
+    svg.appendChild(el("path", {
+      d: toPath(pts, X, Y), fill: "none", stroke: C.cont,
+      "stroke-width": 2.6, "stroke-linecap": "round", "stroke-linejoin": "round"
+    }));
+
+    /* --- seams --- */
+    var A0 = [q.d, q.p - q.e], A1 = [q.p - q.e, q.d];
+    [A0, A1].forEach(function (pt) {
+      svg.appendChild(el("circle", {
+        cx: X(pt[0]), cy: Y(pt[1]), r: 4, fill: C.surface, stroke: C.cont, "stroke-width": 2
+      }));
+    });
+    // A0 / A1 labels, tucked into the material just inside the corner.
+    // At s = 1 the arc has vanished and the two seams coincide, so label them once.
+    var seamsApart = Math.hypot(X(A0[0]) - X(A1[0]), Y(A0[1]) - Y(A1[1])) > 14;
+    if (seamsApart) {
+      svg.appendChild(text("A\u2080", X(A0[0]) + 16, Y(A0[1]) + 20, { fill: C.ink2, "font-size": 11 }));
+      svg.appendChild(text("A\u2081", X(A1[0]) + 16, Y(A1[1]) + 20, { fill: C.ink2, "font-size": 11 }));
+    } else {
+      svg.appendChild(text("A\u2080 = A\u2081", X(A0[0]) + 16, Y(A0[1]) + 20,
+                            { fill: C.ink2, "font-size": 11 }));
+    }
+
+    /* --- p along the top edge --- */
+    var bx = X(0), by = Y(0);
+    svg.appendChild(el("path", {
+      d: "M " + bx + " " + (by - 6) + " L " + bx + " " + (by - 18) +
+         " L " + X(p) + " " + (by - 18) + " L " + X(p) + " " + (by - 6),
+      fill: "none", stroke: C.ink3, "stroke-width": 1
+    }));
+    svg.appendChild(text("p = (1+s)·r", X(p) - 4, by - 25,
+                          { "text-anchor": "end", fill: C.ink3, "font-size": 10.5 }));
+
+    /* --- r, drawn from the centre to the arc --- */
+    var cx = X(1), cy = Y(1);
+    var mx = cx - Math.SQRT1_2 * SC, my = cy - Math.SQRT1_2 * SC;
+    svg.appendChild(el("path", {
+      d: "M " + cx + " " + cy + " L " + mx + " " + my,
+      stroke: C.ink3, "stroke-width": 1, "stroke-dasharray": "2 3"
+    }));
+    svg.appendChild(el("circle", { cx: cx, cy: cy, r: 2.6, fill: C.ink3 }));
+    svg.appendChild(text("(r, r)", cx + 8, cy + 16, { fill: C.ink3, "font-size": 10.5 }));
+    svg.appendChild(text("r", (cx + mx) / 2 - 12, (cy + my) / 2 - 4,
+                          { fill: C.ink3, "font-size": 10.5, "text-anchor": "middle" }));
+
+    /* --- comb scale, bottom-left, only when the comb is on --- */
+    if ($("showComb").checked) {
+      svg.appendChild(text("comb = \u03ba\u00b7n \u00d7 0.16 r", PAD.l, H - 4,
+                            { fill: C.ink3, "font-size": 10, "text-anchor": "start" }));
+    }
+
+    svg.setAttribute("aria-label",
+      "One corner of a rounded square at r = 1, s = " + s.toFixed(4) +
+      ": two cubic Béziers and a " + (90 * (1 - s)).toFixed(1) + " degree arc, with a curvature comb.");
   }
 
-  function drawTile(id, capId, s, r) {
-    var svg = document.getElementById(id);
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    var pathEl = el("path", { d: svgPath(200, 200, r * 200 / 168, s) });
-    pathEl.style.fill = "var(--c-cont)";
-    svg.appendChild(pathEl);
-    document.getElementById(capId).textContent =
-      "s = " + (+s).toFixed(s === 0 || s === 1 ? 0 : 4);
+  /* ============================================================
+     The curvature chart
+     ============================================================ */
+  function drawChart(s) {
+    var svg = $("chart"), C = palette;
+    var W = Math.max(320, Math.round(svg.clientWidth || svg.getBoundingClientRect().width || 900));
+    var H = Math.round(Math.min(215, Math.max(150, W * 0.165)));
+    var L = W < 420 ? 40 : 52, R = 16, T = 26, B = 30;
+    var sampled = sampleCorner(1, s, 200), pts = sampled.pts;
+
+    var cum = [0], i;
+    for (i = 1; i < pts.length; i++) {
+      var dx = pts[i].x - pts[i - 1].x, dy = pts[i].y - pts[i - 1].y;
+      cum.push(cum[i - 1] + Math.hypot(dx, dy));
+    }
+    var total = cum[cum.length - 1] || 1;
+
+    var peak = 0;
+    for (i = 0; i < pts.length; i++) peak = Math.max(peak, pts[i].k);
+    var ymax = Math.max(1.6, peak * 1.16);
+
+    var X = function (t) { return L + t * (W - L - R); };
+    var Y = function (k) { return T + (1 - k / ymax) * (H - T - B); };
+
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("height", H);
+    clear(svg);
+
+    /* baseline + grid at 1/r */
+    svg.appendChild(el("path", {
+      d: "M " + L + " " + Y(0) + " L " + (W - R) + " " + Y(0),
+      stroke: C.rule, "stroke-width": 1
+    }));
+    svg.appendChild(el("path", {
+      d: "M " + L + " " + Y(1) + " L " + (W - R) + " " + Y(1),
+      stroke: C.rule, "stroke-width": 1, "stroke-dasharray": "3 4"
+    }));
+    svg.appendChild(text("1/r", L - 8, Y(1) + 3.5, { "text-anchor": "end", fill: C.ink3, "font-size": 10.5 }));
+    svg.appendChild(text("0", L - 8, Y(0) + 3.5, { "text-anchor": "end", fill: C.ink3, "font-size": 10.5 }));
+    svg.appendChild(text("\u03ba\u00b7r", L, T - 11, { fill: C.ink3, "font-size": 10.5, "font-weight": 500 }));
+
+    /* the plain corner, for scale */
+    if (s > 1e-9) {
+      svg.appendChild(el("path", {
+        d: "M " + X(0) + " " + Y(0) + " L " + X(0) + " " + Y(1) +
+           " L " + X(1) + " " + Y(1) + " L " + X(1) + " " + Y(0),
+        fill: "none", stroke: C.circ, "stroke-width": 1.4,
+        "stroke-dasharray": "5 4", opacity: .8
+      }));
+    }
+
+    /* the continuous corner */
+    var line = [], area = "M " + X(0) + " " + Y(0);
+    for (i = 0; i < pts.length; i++) {
+      var x = X(cum[i] / total), y = Y(pts[i].k);
+      line.push((i ? "L" : "M") + x.toFixed(2) + " " + y.toFixed(2));
+      area += " L " + x.toFixed(2) + " " + y.toFixed(2);
+    }
+    area += " L " + X(1) + " " + Y(0) + " Z";
+    svg.appendChild(el("path", { d: area, fill: C.cont, opacity: .1 }));
+    svg.appendChild(el("path", {
+      d: line.join(" "), fill: "none", stroke: C.cont, "stroke-width": 2.2,
+      "stroke-linejoin": "round", "stroke-linecap": "round"
+    }));
+
+    /* seams */
+    [sampled.seam0, sampled.seam1].forEach(function (idx) {
+      idx = Math.max(0, Math.min(pts.length - 1, idx));
+      var sx = X(cum[idx] / total);
+      svg.appendChild(el("path", {
+        d: "M " + sx.toFixed(1) + " " + Y(0) + " L " + sx.toFixed(1) + " " + T,
+        stroke: C.ink3, "stroke-width": 1, "stroke-dasharray": "2 3", opacity: .55
+      }));
+      svg.appendChild(el("circle", {
+        cx: sx, cy: Y(pts[idx].k), r: 3.4, fill: C.surface, stroke: C.cont, "stroke-width": 1.8
+      }));
+    });
+
+    /* the jump, called out at the first seam */
+    var si = Math.max(0, Math.min(pts.length - 1, sampled.seam0));
+    var jx = X(cum[si] / total), jTop = Y(pts[si].k), jBot = Y(1);
+    if (jBot - jTop > 10) {
+      var tx = jx - 7;
+      svg.appendChild(el("path", {
+        d: "M " + (tx - 4) + " " + jTop + " L " + (tx + 2) + " " + jTop +
+           " M " + tx + " " + jTop + " L " + tx + " " + jBot +
+           " M " + (tx - 4) + " " + jBot + " L " + (tx + 2) + " " + jBot,
+        stroke: C.ink2, "stroke-width": 1
+      }));
+      var room = jx > L + 96;
+      svg.appendChild(text("\u00d7" + pts[si].k.toFixed(4), room ? jx - 14 : jx + 12, jTop - 9,
+        { "text-anchor": room ? "end" : "start", fill: C.ink2, "font-size": 10.5 }));
+    }
+
+    /* x labels */
+    svg.appendChild(text("0", L, H - 9, { "text-anchor": "middle", fill: C.ink3, "font-size": 10.5 }));
+    svg.appendChild(text("p", W - R, H - 9, { "text-anchor": "middle", fill: C.ink3, "font-size": 10.5 }));
+    svg.appendChild(text("arc length along the corner", (L + W - R) / 2, H - 9,
+      { "text-anchor": "middle", fill: C.ink3, "font-size": 10.5, opacity: .9 }));
   }
 
-  /* ---------------- Code output ---------------- */
-  var activeTab = "svg";
+  /* ---- Only the four corner curves of a rounded box, no straight edges ---- */
+  function cornerRefPath(w, h, r, s) {
+    var pts = sampleCorner(r, s, 48).pts;
+    var corners = [[1, 1, 0, 0], [-1, 1, w, 0], [-1, -1, w, h], [1, -1, 0, h]];
+    return corners.map(function (c) {
+      return pts.map(function (p, i) {
+        return (i ? "L" : "M") + (c[2] + c[0] * p.x).toFixed(2) + " " + (c[3] + c[1] * p.y).toFixed(2);
+      }).join(" ");
+    }).join(" ");
+  }
+
+  /* ============================================================
+     The three tiles
+     ============================================================ */
+  function drawTile(svgId, capId, s) {
+    var svg = $(svgId), C = palette;
+    // Fixed radius, small enough that even s = 1 fits the 200 px box uncropped:
+    // the corner consumes p = (1+s)r, and p must stay under half the side.
+    var TILE_R = 46;
+    clear(svg);
+    svg.appendChild(el("path", {
+      d: svgPath(200, 200, TILE_R, s), fill: C.cont, stroke: "none"
+    }));
+    // the plain corner at the same radius, drawn on top: the smooth corner sits outside it
+    if (s > 1e-9) {
+      svg.appendChild(el("path", {
+        d: cornerRefPath(200, 200, TILE_R, 0), fill: "none", stroke: C.circ,
+        "stroke-width": 1.5, "stroke-dasharray": "4 3", opacity: .9,
+        "stroke-linecap": "round"
+      }));
+    }
+    var cap = $(capId);
+    var label = (s === 0 || s === 1) ? (+s).toFixed(0) : (+s).toFixed(4);
+    cap.innerHTML = "<b>s = " + label + "</b><em>arc " + (90 * (1 - s)).toFixed(1) + "\u00b0</em>";
+    svg.setAttribute("aria-label",
+      "Rounded square with corner radius 46 in a 200 px box, smoothing " + label +
+      ", arc " + (90 * (1 - s)).toFixed(1) + " degrees");
+  }
+
+  /* ============================================================
+     Code output
+     ============================================================ */
   function codeFor(kind, r, s, fit) {
     var q = cornerParams(r, s);
     if (kind === "svg") {
@@ -605,84 +1008,198 @@
            '// Endpoint A0 = ( r(1-cos beta),  r(1-sin beta) )';
   }
 
-  /* ---------------- Wiring ---------------- */
-  var sIn = document.getElementById("sIn"), rIn = document.getElementById("rIn");
-  var cache = { s: -1, fit: null };
-
-  function render() {
-    var s = +sIn.value, r = +rIn.value;
-    if (cache.s !== s) { cache.s = s; cache.fit = fitExponent(1, s); }
-    var fit = cache.fit, q = cornerParams(1, s);
-
-    document.getElementById("sVal").textContent = s.toFixed(4);
-    document.getElementById("rVal").textContent = r;
-
-    var set = function (id, v) { document.getElementById(id).textContent = v; };
-    set("oBeta", (45 * s).toFixed(4) + "°");
-    set("oArc", q.arc.toFixed(3) + "°");
-    set("oP", q.p.toFixed(6));
-    set("oA", q.a.toFixed(6));
-    set("oB", q.b.toFixed(6));
-    set("oC", q.c.toFixed(6));
-    set("oD", q.d.toFixed(6));
-    set("oL", q.L.toFixed(6));
-    set("oN", fit.n.toFixed(4));
-    set("oRms", fit.rms.toFixed(5) + " r");
-    var jr = curvatureRatio(s);
-    set("oJump", "×" + jr.toFixed(4));
-
-    document.getElementById("jumpNote").textContent = s <= 0
-      ? "At s = 0 the corner is a plain arc, so \u03ba jumps straight from 0 to 1/r at the seam."
-      : "\u03ba at the B\u00e9zier end is " + jr.toFixed(3) + "\u00d7 the arc's. The residual jump is "
-        + "never 1, so this is G1 rather than true G2 \u2014 but compared with a plain corner's "
-        + "0 \u2192 1/r, the jump has moved inside the curve.";
-
-    drawStage(s, fit);
-    drawTile("t0", "t0c", 0, +rIn.value);
-    drawTile("t1", "t1c", s, +rIn.value);
-    drawTile("t2", "t2c", 1, +rIn.value);
-
-    document.getElementById("code").textContent = codeFor(activeTab, r, s, fit);
-    document.getElementById("codeHint").textContent =
-      "r = " + r + "px · s = " + s.toFixed(4) + " · p = " + (q.p * r).toFixed(2) + "px";
-
-    Array.prototype.forEach.call(document.querySelectorAll("#presets button"), function (btn) {
-      btn.setAttribute("aria-pressed", Math.abs(+btn.dataset.s - s) < 1e-9 ? "true" : "false");
-    });
+  function esc(t) {
+    return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function highlight(src) {
+    var re = /(\/\*[\s\S]*?\*\/|\/\/[^\n]*)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(\d+\.?\d*)\b/g;
+    var out = "", last = 0, m;
+    while ((m = re.exec(src))) {
+      out += esc(src.slice(last, m.index));
+      if (m[1]) out += '<span class="t-c">' + esc(m[1]) + "</span>";
+      else if (m[2]) out += '<span class="t-s">' + esc(m[2]) + "</span>";
+      else out += '<span class="t-n">' + esc(m[3]) + "</span>";
+      last = re.lastIndex;
+    }
+    return out + esc(src.slice(last));
   }
 
-  sIn.addEventListener("input", render);
-  rIn.addEventListener("input", render);
-  ["showCirc", "showSuper", "showComb", "showCtrl"].forEach(function (id) {
-    document.getElementById(id).addEventListener("change", render);
-  });
-  document.getElementById("presets").addEventListener("click", function (ev) {
-    var b = ev.target.closest("button"); if (!b) return;
-    sIn.value = b.dataset.s; render();
-  });
-  document.getElementById("tabs").addEventListener("click", function (ev) {
-    var b = ev.target.closest("button"); if (!b) return;
-    activeTab = b.dataset.k;
-    Array.prototype.forEach.call(this.querySelectorAll("button"), function (x) {
-      x.setAttribute("aria-selected", x === b ? "true" : "false");
+  /* ============================================================
+     Wiring
+     ============================================================ */
+  var sIn = $("sIn"), rIn = $("rIn");
+  var activeTab = "svg";
+  var fitCache = new Map();
+
+  function fitFor(s) {
+    var key = s.toFixed(6);
+    if (!fitCache.has(key)) {
+      if (fitCache.size > 400) fitCache.clear();
+      fitCache.set(key, fitExponent(1, s));
+    }
+    return fitCache.get(key);
+  }
+
+  function setCell(id, main, unit) {
+    $(id).innerHTML = unit
+      ? '<span>' + main + '</span> <span class="u">· ' + unit + '</span>'
+      : main;
+  }
+
+  function render() {
+    readPalette();
+    var s = +sIn.value, r = +rIn.value;
+    var q = cornerParams(1, s), fit = fitFor(s);
+
+    $("sVal").textContent = s.toFixed(4);
+    $("rVal").textContent = r + " px";
+
+    setCell("oBeta", (45 * s).toFixed(4) + "\u00b0");
+    setCell("oArc", q.arc.toFixed(4) + "\u00b0");
+    setCell("oP", q.p.toFixed(6), px(q.p * r));
+    setCell("oA", q.a.toFixed(6), px(q.a * r));
+    setCell("oB", q.b.toFixed(6), px(q.b * r));
+    setCell("oC", q.c.toFixed(6), px(q.c * r));
+    setCell("oD", q.d.toFixed(6), px(q.d * r));
+    setCell("oL", q.L.toFixed(6), px(q.L * r));
+    setCell("oN", fit.n.toFixed(4));
+    setCell("oRms", fit.rms.toFixed(5) + " r", px(fit.rms * r));
+
+    var jr = curvatureRatio(s);
+    $("oJump").textContent = "\u00d7" + jr.toFixed(4);
+    $("oJumpUnit").textContent = s <= 1e-12 ? "of 1/r" : "of 1/r";
+
+    if (s <= 1e-12) {
+      $("statCap").textContent = "Plain corner: the seam is the whole arc, and \u03ba jumps straight from 0 to 1/r.";
+      $("verdict").textContent = "G0 \u00b7 the jump is total";
+    } else if (s > 0.9995) {
+      $("statCap").textContent = "The arc has shrunk to nothing, so the two B\u00e9ziers meet at equal \u03ba \u2014 the seam closes.";
+      $("verdict").textContent = "G2 \u00b7 arc gone, seam closed";
+    } else {
+      $("statCap").textContent = "\u03ba where the B\u00e9zier meets the arc, in units of the arc's own curvature. Perfect would be 1.000.";
+      $("verdict").textContent = "G1 \u00b7 tangent-continuous";
+    }
+
+    $("jumpNote").innerHTML = s <= 1e-12
+      ? "At <b>s = 0</b> the corner is a plain arc, so \u03ba jumps straight from 0 to 1/r at the seam."
+      : s > 0.9995
+        ? "At <b>s = 1</b> the arc has vanished, so the two B\u00e9ziers meet each other with equal "
+          + "\u03ba (1.295/r) and the seam closes \u2014 this is the one setting that is genuinely G2."
+        : "\u03ba at the B\u00e9zier end is <b>" + jr.toFixed(3) + "\u00d7</b> the arc's, so the seam carries a step "
+          + "while 0 &lt; s &lt; 1 and the corner is only G1. It is still a large improvement on a plain "
+          + "corner's 0 \u2192 1/r: the jump is smaller, and it has moved inside the curve.";
+
+    drawStage(s, fit);
+    drawChart(s);
+    drawTile("t0", "t0c", 0);
+    drawTile("t1", "t1c", s);
+    drawTile("t2", "t2c", 1);
+    $("tilesHint").innerHTML = "same r = 46 px \u2014 <span style=\"color:var(--c-circ)\">dashed</span> is the plain corner";
+
+    var code = codeFor(activeTab, r, s, fit);
+    $("code").innerHTML = highlight(code);
+    $("codeHint").textContent = "r = " + r + "px \u00b7 s = " + s.toFixed(4) + " \u00b7 p = " + (q.p * r).toFixed(2) + "px";
+    $("keyCont").textContent = "continuous, s = " + s.toFixed(4);
+
+    $$("#presets button").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", Math.abs(+btn.dataset.s - s) < 1e-9 ? "true" : "false");
     });
-    render();
+    $("codePanel").setAttribute("aria-labelledby", "tab-" + activeTab);
+  }
+
+  /* --- coalesce re-renders into one frame --- */
+  var queued = false;
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () { queued = false; render(); });
+  }
+
+  sIn.addEventListener("input", schedule);
+  rIn.addEventListener("input", schedule);
+  ["showCirc", "showSuper", "showComb", "showCtrl"].forEach(function (id) {
+    $(id).addEventListener("change", schedule);
   });
-  document.getElementById("copyBtn").addEventListener("click", function () {
-    var txt = document.getElementById("code").textContent, btn = this;
-    var done = function (ok) { btn.textContent = ok ? "Copied" : "Select it manually";
-      setTimeout(function () { btn.textContent = "Copy"; }, 1400); };
+
+  $("presets").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button"); if (!b) return;
+    sIn.value = b.dataset.s; schedule();
+  });
+
+  /* --- tabs, with arrow-key navigation --- */
+  var tabs = $$("#tabs button");
+  function selectTab(btn) {
+    activeTab = btn.dataset.k;
+    tabs.forEach(function (x) {
+      var on = x === btn;
+      x.setAttribute("aria-selected", on ? "true" : "false");
+      x.tabIndex = on ? 0 : -1;
+    });
+    $("codePanel").setAttribute("aria-labelledby", btn.id);
+    schedule();
+  }
+  $("tabs").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button"); if (!b) return;
+    selectTab(b);
+  });
+  $("tabs").addEventListener("keydown", function (ev) {
+    var i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    var n = ev.key === "ArrowRight" ? (i + 1) % tabs.length
+          : ev.key === "ArrowLeft" ? (i - 1 + tabs.length) % tabs.length : -1;
+    if (n < 0) return;
+    ev.preventDefault();
+    tabs[n].focus(); selectTab(tabs[n]);
+  });
+
+  /* --- copy --- */
+  $("copyBtn").addEventListener("click", function () {
+    var btn = this, txt = $("code").textContent;
+    var done = function (ok) {
+      btn.textContent = ok ? "Copied" : "Select it manually";
+      setTimeout(function () { btn.textContent = "Copy"; }, 1400);
+    };
     try {
       navigator.clipboard.writeText(txt).then(function () { done(true); }, function () { done(false); });
     } catch (e) {
-      var rg = document.createRange(); rg.selectNodeContents(document.getElementById("code"));
+      var rg = document.createRange(); rg.selectNodeContents($("code"));
       var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg); done(false);
     }
   });
 
-  var mq = window.matchMedia("(prefers-color-scheme: dark)");
-  if (mq.addEventListener) mq.addEventListener("change", render);
+  /* --- theme --- */
+  var themeBtns = $$(".theme button");
+  function applyTheme(mode, silent) {
+    if (mode === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", mode);
+    themeBtns.forEach(function (b) {
+      b.setAttribute("aria-pressed", b.dataset.theme === mode ? "true" : "false");
+    });
+    try { localStorage.setItem("cc.theme", mode); } catch (e) {}
+    if (!silent) schedule();
+  }
+  var stored = "auto";
+  try { stored = localStorage.getItem("cc.theme") || "auto"; } catch (e) {}
+  applyTheme(stored, true);
+  themeBtns.forEach(function (b) {
+    b.addEventListener("click", function () { applyTheme(b.dataset.theme); });
+  });
 
+  /* --- redraw on resize, but only when the width really changed --- */
+  var lastW = 0;
+  function onResize() {
+    var w = $("stage").clientWidth;
+    if (Math.abs(w - lastW) < 1) return;
+    lastW = w;
+    schedule();
+  }
+  if (window.ResizeObserver) new ResizeObserver(onResize).observe($("stagePanel"));
+  window.addEventListener("resize", onResize);
+
+  var mq = window.matchMedia("(prefers-color-scheme: dark)");
+  if (mq.addEventListener) mq.addEventListener("change", schedule);
+
+  lastW = $("stage").clientWidth;
   render();
 })();
 </script>
