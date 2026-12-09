@@ -1,14 +1,33 @@
 # continuous-curvature
 
-Two small tools about the same idea: **where curvature jumps, and what it costs to remove the jump.**
+**Two small tools about the same idea: where curvature jumps, and what it costs to remove the jump.**
 
-| | |
-|---|---|
-| [`squircle.py`](squircle.py) | Reproduces Apple's "continuous corner" from closed form, and shows that it is G1, not G2 |
-| [`curvcont.py`](curvcont.py) | Extracts a glyph from a `.ttf` / `.otf`, draws its curvature comb, and solves the outline to G2 |
-| [`index.html`](index.html) | An interactive workbench for Part 1 — **[open the live demo](https://shentonyan.github.io/continuous-curvature/)** |
+One reconstructs Apple's "continuous corner" from closed form and shows that it is G1, not G2. The
+other takes a real glyph, extracts the curvature of its outline, and solves it to G2 — keeping the
+designer's shape.
+
+[![Live demo](https://img.shields.io/badge/live_demo-GitHub_Pages-2A4FBF)](https://shentonyan.github.io/continuous-curvature/)
+[![License](https://img.shields.io/badge/license-MIT-1E7A63)](LICENSE)
+[![No build step](https://img.shields.io/badge/index.html-no_build_step-545A66)](index.html)
+
+![The workbench: one corner, its curvature comb, the derived parameters, and κ along the corner](figures/workbench.png)
+
+---
+
+## What's here
+
+| | what it does | run it |
+|---|---|---|
+| [`squircle.py`](squircle.py) | Reproduces Apple's corner from a closed form, verifies three identities numerically, and shows that the seam is G1 rather than G2 | `python3 squircle.py` |
+| [`curvcont.py`](curvcont.py) | Extracts a glyph from a `.ttf` / `.otf`, draws its curvature comb, and solves the outline to G2 | `python3 curvcont.py --font Font.ttf --char S` |
+| [`index.html`](index.html) | An interactive workbench for Part 1 — drag `r` and `s`, watch the comb and the fit, copy SVG / CSS / SwiftUI / JS | **[open the live demo](https://shentonyan.github.io/continuous-curvature/)** or any `file://` URL |
 
 Both scripts are dependency-light, single-file, and print numbers you can check.
+
+```bash
+pip install -r requirements.txt          # numpy is the only hard requirement
+python3 squircle.py                      # → report + figures/squircle_comparison.png
+```
 
 ---
 
@@ -75,6 +94,10 @@ So "continuous curvature" is a marketing term, not a geometric claim. What the c
 genuinely achieves is worth more than the name suggests: it moves the discontinuity **off the
 straight edge and into the interior of the curve**, where a plain corner would jump `0 → 1/r`.
 
+> **The one exception.** At exactly `s = 1` the arc has shrunk to nothing, so the two Béziers meet
+> each other with equal curvature (`1.295 / r`) — there is no arc left to jump to, and the seam
+> closes. Every `0 < s < 1` keeps the step. The workbench reports which case you are in.
+
 ### The superellipse that fits best is not n = 4
 
 Fixing the semi-axis at `A = p = 1.5287 r` and fitting only the exponent:
@@ -111,10 +134,6 @@ svg_path(200, 200, 48)                 # full rounded-rect SVG path at Apple smo
 corner_params(48, APPLE_SMOOTHING)     # every derived quantity
 curvature_ratio(0.6)                   # → 1.4704
 ```
-
-Or just open the **[live workbench](https://shentonyan.github.io/continuous-curvature/)**
-(`index.html`, no build step, no dependencies): drag `r` and `s`, watch the curvature comb and the
-superellipse fit update, and copy the generated SVG path, CSS, SwiftUI or JS straight out.
 
 On Apple platforms you do not need any of this — `style: .continuous` is built in. The value
 here is for the web, Canvas, and anywhere you want smoothing as a free parameter.
@@ -238,12 +257,20 @@ precisely the construction in Part 1. The two halves of this repo are the same p
 
 [`index.html`](index.html) is a single self-contained page — the only external request is the
 Google Fonts stylesheet. It runs from a `file://` URL just as happily as from a server, and it is
-what GitHub Pages serves at
-**https://shentonyan.github.io/continuous-curvature/**
+what GitHub Pages serves at **https://shentonyan.github.io/continuous-curvature/**
 (Settings → Pages → Deploy from a branch → `main` / root).
 
 It recomputes everything in the browser from the same closed form as `squircle.py`, including the
 golden-section search for the best-fit superellipse exponent.
+
+- **One corner, magnified** — the three-piece outline, its curvature comb, the inscribed circle
+  the arc actually is, and the seams `A₀` / `A₁` marked where the curvature steps.
+- **κ along the corner** — the plain arc's `0 → 1/r` step against the continuous corner's ramp,
+  with the residual jump dimensioned at the seam.
+- **Every parameter, live** — β, arc measure, `p`, `a`, `b`, `c`, `d`, `ℓ`, the fitted exponent and
+  its residual, in units of `r` and in pixels.
+- **Copy out** — SVG path, CSS `corner-shape`, SwiftUI, or the closed form itself, at whatever
+  `r` and `s` you are looking at. Light and dark, keyboard-navigable, no build step.
 
 ## Install
 
