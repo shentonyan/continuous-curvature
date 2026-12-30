@@ -10,6 +10,19 @@ Two small tools about the same idea: **where curvature jumps, and what it costs 
 
 Both scripts are dependency-light, single-file, and print numbers you can check.
 
+### Export a corner
+
+Open `index.html`, set the radius and smoothing, then choose the SVG or SwiftUI
+tab and click **Copy**. The middle tile and both exports share a 200 × 200
+reference square. When adjacent corners would overlap, the caption shows the
+smoothing that fits. The SwiftUI tab exports the selected settings as a complete
+`Squircle` shape. It scales uniformly and stays centered in a rectangular frame.
+To change the shape, adjust the controls and copy a new snapshot.
+
+Run `node --test tests/exports.test.mjs` to compare emitted control points,
+arc endpoints and tile paths across the presets and large-radius cases.
+The geometry check runs without an Apple SDK.
+
 ---
 
 ## Part 1 — Apple's continuous corner

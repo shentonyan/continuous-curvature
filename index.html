@@ -331,10 +331,14 @@
 
   function f(x) { var t = (+x).toFixed(4); return t.replace(/\.?0+$/, "") || "0"; }
 
-  function svgPath(w, h, r, s) {
+  function fittedCorner(w, h, r, s) {
     var lim = Math.min(w, h) / 2;
     if ((1 + s) * r > lim) { r = Math.min(r, lim); s = Math.max(lim / r - 1, 0); }
-    var q = cornerParams(r, s), a = q.a, b = q.b, c = q.c, d = q.d, p = q.p, L = q.L, R = q.r, e = q.e;
+    return cornerParams(r, s);
+  }
+
+  function svgPath(w, h, r, s) {
+    var q = fittedCorner(w, h, r, s), a = q.a, b = q.b, c = q.c, d = q.d, p = q.p, L = q.L, R = q.r, e = q.e;
     return [
       "M " + f(w - p) + " 0",
       "c " + f(a) + " 0 " + f(a + b) + " 0 " + f(e) + " " + f(d),
@@ -535,14 +539,56 @@
   function drawTile(id, capId, s, r) {
     var svg = document.getElementById(id);
     while (svg.firstChild) svg.removeChild(svg.firstChild);
-    var pathEl = el("path", { d: svgPath(200, 200, r * 200 / 168, s) });
+    var pathEl = el("path", { d: svgPath(200, 200, r, s) });
     pathEl.style.fill = "var(--c-cont)";
     svg.appendChild(pathEl);
+    var fitted = fittedCorner(200, 200, r, s).s;
     document.getElementById(capId).textContent =
-      "s = " + (+s).toFixed(s === 0 || s === 1 ? 0 : 4);
+      "s = " + (+s).toFixed(s === 0 || s === 1 ? 0 : 4) +
+      (fitted < s ? " (fits at " + fitted.toFixed(4) + ")" : "");
   }
 
   /* ---------------- Code output ---------------- */
+  // Export a snapshot in the same 200-unit coordinate system as the SVG.
+  // Rotate one corner four times. A positive angular sweep on a y-down canvas
+  // uses clockwise: false in SwiftUI's Path.addArc.
+  function swiftShape(r, s) {
+    var q = fittedCorner(200, 200, r, s);
+    var lines = [
+      "import SwiftUI", "",
+      "// Squircle().fill(.blue).frame(width: 200, height: 200)",
+      "// Selected radius " + r + ", smoothing " + s + ". Keeps a square in any frame.",
+      "struct Squircle: Shape {",
+      "    func path(in rect: CGRect) -> Path {",
+      "        let scale = min(rect.width, rect.height) / 200",
+      "        guard scale > 0 else { return Path() }",
+      "        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {",
+      "            CGPoint(x: rect.midX + (x - 100) * scale, y: rect.midY + (y - 100) * scale)",
+      "        }",
+      "        var path = Path()"
+    ];
+    function num(value) { return String(+value.toFixed(9)); }
+    var i;
+    function point(x, y) {
+      for (var n = 0; n < i; n++) { var temp = x; x = 200 - y; y = temp; }
+      return "point(" + num(x) + ", " + num(y) + ")";
+    }
+    function draw(command) { lines.push("        path." + command); }
+    var x = 200 - q.p, y = q.p - q.e;
+    for (i = 0; i < 4; i++) {
+      if (i === 0 || q.p < 100) draw((i ? "addLine" : "move") + "(to: " + point(x, 0) + ")");
+      if (q.s > 0) draw("addCurve(to: " + point(x + q.e, q.d) +
+        ", control1: " + point(x + q.a, 0) + ", control2: " + point(x + q.a + q.b, 0) + ")");
+      if (q.arc > 0) draw("addArc(center: " + point(200 - q.r, q.r) + ", radius: " + num(q.r) +
+        " * scale, startAngle: .degrees(" + num(90 * i - 90 + 45 * q.s) +
+        "), endAngle: .degrees(" + num(90 * i - 45 * q.s) + "), clockwise: false)");
+      if (q.s > 0) draw("addCurve(to: " + point(200, q.p) +
+        ", control1: " + point(200, y + q.c) + ", control2: " + point(200, q.p - q.a) + ")");
+    }
+    draw("closeSubpath()");
+    return lines.concat(["        return path", "    }", "}"]).join("\n");
+  }
+
   var activeTab = "svg";
   function codeFor(kind, r, s, fit) {
     var q = cornerParams(r, s);
@@ -563,33 +609,7 @@
              '  .squircle { border-radius: ' + r.toFixed(0) + 'px; }\n' +
              '}';
     }
-    if (kind === "swift") {
-      return '// Built in (preferred)\n' +
-             'RoundedRectangle(cornerRadius: ' + r.toFixed(0) + ', style: .continuous)\n\n' +
-             '// Rolled by hand, so smoothing is yours to set\n' +
-             'struct Squircle: Shape {\n' +
-             '    var radius: CGFloat = ' + r.toFixed(0) + '\n' +
-             '    var smoothing: CGFloat = ' + s.toFixed(6) + '\n\n' +
-             '    func path(in rect: CGRect) -> Path {\n' +
-             '        let lim = min(rect.width, rect.height) / 2\n' +
-             '        var r = min(radius, lim)\n' +
-             '        var s = smoothing\n' +
-             '        if (1 + s) * r > lim { s = max(lim / r - 1, 0) }\n' +
-             '        let beta = .pi / 4 * s\n' +
-             '        let p = (1 + s) * r\n' +
-             '        let l = r * (cos(beta) - sin(beta))\n' +
-             '        let d = r * (1 - cos(beta))\n' +
-             '        let c = r * tan(beta / 2) * cos(beta)\n' +
-             '        let b = (r * (s + sin(beta)) - r * tan(beta / 2) * cos(beta)) / 3\n' +
-             '        let a = 2 * b, e = a + b + c\n' +
-             '        var path = Path()\n' +
-             '        // Each corner: Bezier -> arc -> Bezier (full path in the SVG tab)\n' +
-             '        path.move(to: CGPoint(x: rect.maxX - p, y: rect.minY))\n' +
-             '        // ...addCurve / addArc in turn from a, b, c, d, l\n' +
-             '        return path\n' +
-             '    }\n' +
-             '}';
-    }
+    if (kind === "swift") return swiftShape(r, s);
     return '// Closed form: every quantity of one corner, from r and s\n' +
            'function cornerParams(r, s) {\n' +
            '  const beta = 45 * s * Math.PI / 180;\n' +
@@ -643,8 +663,9 @@
     drawTile("t2", "t2c", 1, +rIn.value);
 
     document.getElementById("code").textContent = codeFor(activeTab, r, s, fit);
+    var shown = activeTab === "svg" || activeTab === "swift" ? fittedCorner(200, 200, r, s) : cornerParams(r, s);
     document.getElementById("codeHint").textContent =
-      "r = " + r + "px · s = " + s.toFixed(4) + " · p = " + (q.p * r).toFixed(2) + "px";
+      "r = " + r + "px · s = " + shown.s.toFixed(4) + (shown.s < s ? " (fitted)" : "") + " · p = " + shown.p.toFixed(2) + "px";
 
     Array.prototype.forEach.call(document.querySelectorAll("#presets button"), function (btn) {
       btn.setAttribute("aria-pressed", Math.abs(+btn.dataset.s - s) < 1e-9 ? "true" : "false");
